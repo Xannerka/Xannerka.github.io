@@ -1,50 +1,239 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>Мои заметки</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Авторизация</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 20px;
+}
+
+input {
+  display: block;
+  margin: 10px 0;
+  padding: 8px;
+  width: 220px;
+}
+
+button {
+  padding: 7px 12px;
+  margin: 4px 2px;
+  cursor: pointer;
+}
+
+table {
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+th, td {
+  border: 1px solid #888;
+  padding: 9px;
+}
+
+#status {
+  margin: 20px 0;
+}
+</style>
 </head>
+
 <body>
 
-  <h1>Мои заметки</h1>
-  <button id="addNote">Добавить заметку</button>
+<h2>Вход</h2>
 
-  <script type="module">
-    import { createClient } from
-      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+<button onclick="login()">Войти</button>
+<button onclick="logout()">Выйти</button>
 
-    const SUPABASE_URL = 'https://jyigsloldnyymjjtyjky.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_dixdVUhn0IoKS_mkLIonPA__mNzkquC';
+<p id="status">Проверка авторизации...</p>
 
-    const supabaseClient = createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
+<hr>
+
+<h2>Добавить пользователя</h2>
+
+<label>Username:</label>
+<input id="username" type="text"
+placeholder="Имя пользователя"
+autocomplete="username">
+
+<label>Password:</label>
+<input id="password" type="password"
+placeholder="Пароль"
+autocomplete="new-password">
+
+<button onclick="register()">Добавить</button>
+<button onclick="loadUsers()">Обновить список</button>
+
+<p>Пользователей: <span id="count">0</span></p>
+
+<h3>Все пользователи</h3>
+
+<table>
+<thead>
+<tr>
+<th>Username</th>
+<th>ID</th>
+</tr>
+</thead>
+<tbody id="users"></tbody>
+</table>
+
+<script type="module">
+
+import { createClient } from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// ДАННЫЕ ТВОЕГО ПРОЕКТА
+const SUPABASE_URL = 'https://jyigsloldnyymjjtyjky.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_dixdVUhn0IoKS_mkLIonPA__mNzkquC';
+
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// Проверка имени
+function getCredentials() {
+  const username = document
+    .getElementById('username')
+    .value.trim();
+
+  const password = document
+    .getElementById('password')
+    .value;
+
+  if (!/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
+    throw new Error(
+      'Username: 3–24 символа, только буквы, цифры и _'
     );
+  }
 
-    async function addNote() {
-      const { data, error } = await supabaseClient
-        .from('notes')
-        .insert({
-          title: 'Моя заметка',
-          body: 'Текст заметки'
-        })
-        .select()
-        .single();
+  if (password.length < 8) {
+    throw new Error('Пароль должен содержать минимум 8 символов');
+  }
 
-      if (error) {
-        console.error('Ошибка вставки:', error.message);
-        alert('Ошибка: ' + error.message);
-        return;
+  return {
+    username,
+    password,
+    email: username.toLowerCase() + '@users.example.com'
+  };
+}
+
+// Регистрация
+window.register = async function() {
+  try {
+    const { username, password, email } =
+      getCredentials();
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { username }
       }
+    });
 
-      console.log('Добавленная запись:', data);
-      alert('Заметка успешно добавлена!');
+    if (error) throw error;
+
+    if (!data.session) {
+      alert('Аккаунт создан. Проверь настройки подтверждения email.');
+    } else {
+      alert('Регистрация успешна!');
     }
 
-    document
-      .getElementById('addNote')
-      .addEventListener('click', addNote);
-  </script>
+    await updateStatus();
+    await loadUsers();
+
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+// Вход
+window.login = async function() {
+  try {
+    const { email, password } = getCredentials();
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    alert('Вы успешно вошли!');
+    await updateStatus();
+
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+// Выход
+window.logout = async function() {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await updateStatus();
+};
+
+// Статус авторизации
+async function updateStatus() {
+  const { data } = await supabase.auth.getUser();
+
+  document.getElementById('status').textContent =
+    data.user
+      ? 'Вы авторизованы: ' +
+        (data.user.user_metadata.username || 'Пользователь')
+      : 'Вы не авторизованы';
+}
+
+// Загрузка пользователей
+window.loadUsers = async function() {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username')
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    alert('Ошибка загрузки: ' + error.message);
+    return;
+  }
+
+  const tbody = document.getElementById('users');
+  tbody.replaceChildren();
+
+  data.forEach(user => {
+    const tr = document.createElement('tr');
+
+    const username = document.createElement('td');
+    username.textContent = user.username;
+
+    const id = document.createElement('td');
+    id.textContent = user.id;
+
+    tr.append(username, id);
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('count').textContent = data.length;
+}
+
+// Автоматическая проверка
+supabase.auth.onAuthStateChange(() => {
+  updateStatus();
+});
+
+await updateStatus();
+await loadUsers();
+
+</script>
 
 </body>
 </html>
