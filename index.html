@@ -1,38 +1,50 @@
-<
-script
- 
-src
-=
-"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
->
-</
-script
->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Мои заметки</title>
+</head>
+<body>
 
-<
-script
->
+  <h1>Мои заметки</h1>
+  <button id="addNote">Добавить заметку</button>
 
-  const supabaseClient = supabase.createClient(
-    'https://<project-ref>.supabase.co',
-    '<sb_publishable_dixdVUhn0IoKS_mkLIonPA__mNzkquC>'
-  );
-  async function addNote() {
-    const { data, error } = await supabaseClient
-      .from('notes')
-      .insert({
-        title: 'Моя заметка',
-        body: 'Текст заметки'
-      })
-      .select()
-      .single();
-    if (error) {
-      console.error('Ошибка вставки:', error.message);
-      return;
+  <script type="module">
+    import { createClient } from
+      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const SUPABASE_URL = 'https://ТВОЙ_PROJECT_REF.supabase.co';
+    const SUPABASE_KEY = 'ТВОЙ_PUBLISHABLE_KEY';
+
+    const supabaseClient = createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    async function addNote() {
+      const { data, error } = await supabaseClient
+        .from('notes')
+        .insert({
+          title: 'Моя заметка',
+          body: 'Текст заметки'
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Ошибка вставки:', error.message);
+        alert('Ошибка: ' + error.message);
+        return;
+      }
+
+      console.log('Добавленная запись:', data);
+      alert('Заметка успешно добавлена!');
     }
-    console.log('Добавленная запись:', data);
-  }
-  addNote();
-</
-script
->
+
+    document
+      .getElementById('addNote')
+      .addEventListener('click', addNote);
+  </script>
+
+</body>
+</html>
