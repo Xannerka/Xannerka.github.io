@@ -1,1 +1,38 @@
-Привет!
+<
+script
+ 
+src
+=
+"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+>
+</
+script
+>
+
+<
+script
+>
+
+  const supabaseClient = supabase.createClient(
+    'https://<project-ref>.supabase.co',
+    '<ваш-publishable-key>'
+  );
+  async function addNote() {
+    const { data, error } = await supabaseClient
+      .from('notes')
+      .insert({
+        title: 'Моя заметка',
+        body: 'Текст заметки'
+      })
+      .select()
+      .single();
+    if (error) {
+      console.error('Ошибка вставки:', error.message);
+      return;
+    }
+    console.log('Добавленная запись:', data);
+  }
+  addNote();
+</
+script
+>
